@@ -1,0 +1,41 @@
+name: NSE Live Probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "Optional NSE trading dates (YYYY-MM-DD, space-separated). Leave blank to test the last five weekdays."
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Download and validate NSE reports
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Run NSE live probe
+        env:
+          PROBE_DATES: ${{ inputs.dates }}
+        run: python scripts/nse_probe.py
+
+      - name: Upload downloaded reports and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nse-live-probe-results
+          path: probe/
+          if-no-files-found: warn
+          retention-days: 30
